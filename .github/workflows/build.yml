@@ -1,5 +1,9 @@
-name: Build APK
+name: Build
 on: [push, workflow_dispatch]
+env:
+  DEFINES: >-
+    --dart-define=SUPABASE_URL=https://ydadqaqmmdhktbwwizug.supabase.co
+    --dart-define=SUPABASE_KEY=sb_publishable_AMvMPxTqr_jPLHWFBI1cNg_enrgUHZ_
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -12,13 +16,29 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - run: flutter create --platforms=android --org com.zappchat --project-name zapp .
-      - run: sed -i 's/android:label="zapp"/android:label="Zapp"/' android/app/src/main/AndroidManifest.xml
+      - run: flutter create --platforms=android,web --org com.zappchat --project-name zapp .
+      - run: |
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:label="zapp"/android:label="Zapp"/' $M
+          sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' $M
       - run: flutter pub get
       - run: dart format .
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
-      - run: flutter build apk --release
+      - run: flutter build web $DEFINES
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zapp-web
+          path: build/web
+      - run: flutter build apk --release --build-number=${{ github.run_number }} $DEFINES
+      - name: Tanda tangan dengan kunci tetap
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/zapp.jks"
+          SIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
+          $SIGNER sign --ks "$RUNNER_TEMP/zapp.jks" --ks-key-alias zapp --ks-pass env:KEY_PASSWORD build/app/outputs/flutter-apk/app-release.apk
       - uses: actions/upload-artifact@v4
         with:
           name: zapp-apk

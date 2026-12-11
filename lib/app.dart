@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'core/glass.dart';
 import 'core/theme.dart';
 
+/// Diisi dari main.dart saat sudah masuk.
+final accountSectionProvider = Provider<Widget>((ref) => const SizedBox.shrink());
+
 const _tabs = [
   (path: '/', label: 'Chat', icon: Icons.chat_bubble_outline, empty: 'Belum ada chat'),
   (path: '/status', label: 'Status', icon: Icons.donut_large, empty: 'Belum ada status'),
@@ -116,6 +119,8 @@ class SettingsPage extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        ref.watch(accountSectionProvider),
+        const SizedBox(height: 12),
         Glass(
           child: SwitchListTile(
             title: const Text('Mode ringan'),
