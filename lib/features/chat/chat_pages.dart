@@ -27,9 +27,18 @@ class ChatListPage extends ConsumerWidget {
         children: [
           if (s.error != null) Text(s.error!),
           if (others.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 120),
-              child: Center(child: Text('Belum ada pengguna lain. Ajak temanmu daftar.')),
+            Padding(
+              padding: const EdgeInsets.only(top: 120),
+              child: Column(
+                children: [
+                  const Text('Belum ada kontak. Cari username temanmu.'),
+                  const SizedBox(height: 12),
+                  FilledButton.tonal(
+                    onPressed: () => context.push('/tambah'),
+                    child: const Text('Tambah kontak'),
+                  ),
+                ],
+              ),
             ),
           for (final u in others)
             Padding(
@@ -52,6 +61,119 @@ class ChatListPage extends ConsumerWidget {
                 ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+class AddContactPage extends ConsumerStatefulWidget {
+  const AddContactPage({super.key});
+
+  @override
+  ConsumerState<AddContactPage> createState() => _AddContactPageState();
+}
+
+class _AddContactPageState extends ConsumerState<AddContactPage> {
+  final name = TextEditingController();
+  Profile? found;
+  String? message;
+  bool busy = false;
+
+  @override
+  void dispose() {
+    name.dispose();
+    super.dispose();
+  }
+
+  Future<void> search() async {
+    final q = name.text.trim().toLowerCase();
+    if (q.isEmpty) return;
+    setState(() {
+      busy = true;
+      found = null;
+      message = null;
+    });
+    Profile? result;
+    String? note;
+    try {
+      result = await ref.read(chatProvider).find(q);
+      if (result == null) note = 'Username tidak ditemukan.';
+    } catch (_) {
+      note = 'Gagal mencari. Cek internet.';
+    }
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      found = result;
+      message = note;
+    });
+  }
+
+  Future<void> add(Profile p) async {
+    setState(() => busy = true);
+    try {
+      await ref.read(chatProvider).addContact(p);
+      if (mounted) context.pushReplacement('/chat/${p.id}');
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          busy = false;
+          message = 'Gagal menambah kontak.';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = found;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Tambah kontak')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Glass(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  TextField(
+                    controller: name,
+                    autocorrect: false,
+                    textInputAction: TextInputAction.search,
+                    onSubmitted: (_) => search(),
+                    decoration: const InputDecoration(labelText: 'Username teman'),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: busy ? null : search,
+                    child: const Text('Cari'),
+                  ),
+                  if (message != null) ...[
+                    const SizedBox(height: 12),
+                    Text(message!),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          if (p != null) ...[
+            const SizedBox(height: 12),
+            Glass(
+              child: ListTile(
+                leading: CircleAvatar(
+                  child: Text(p.title.substring(0, 1).toUpperCase()),
+                ),
+                title: Text(p.title),
+                subtitle: Text('@${p.username}'),
+                trailing: FilledButton(
+                  onPressed: busy ? null : () => add(p),
+                  child: const Text('Tambah'),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

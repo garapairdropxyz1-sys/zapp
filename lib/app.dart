@@ -25,6 +25,10 @@ final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     routes: [
       GoRoute(
+        path: '/tambah',
+        builder: (context, state) => const AddContactPage(),
+      ),
+      GoRoute(
         path: '/chat/:id',
         builder: (context, state) =>
             ChatRoomPage(peerId: state.pathParameters['id']!),
@@ -83,6 +87,14 @@ class Shell extends StatelessWidget {
           shell.currentIndex == 0 ? 'Zapp' : _tabs[shell.currentIndex].label,
           style: const TextStyle(fontWeight: FontWeight.w800),
         ),
+        actions: [
+          if (shell.currentIndex == 0)
+            IconButton(
+              onPressed: () => context.push('/tambah'),
+              icon: const Icon(Icons.person_add_alt_1),
+              tooltip: 'Tambah kontak',
+            ),
+        ],
       ),
       body: shell,
       bottomNavigationBar: SafeArea(

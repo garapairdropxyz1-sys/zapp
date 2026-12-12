@@ -159,9 +159,30 @@ class ChatStore extends ChangeNotifier {
     final x = Msg.fromRow(r);
     msgs[x.id] = x;
     _notify();
+    if (!users.any((u) => u.id == x.sender || u.id == x.recipient)) {
+      unawaited(load());
+    }
     if (x.recipient == me && x.deliveredAt == null) {
       unawaited(_rpc('chat_mark_delivered'));
     }
+  }
+
+  /// Cari username persis. Tidak ada daftar pengguna yang bisa dijelajahi.
+  Future<Profile?> find(String username) async {
+    final r = await _db.rpc('find_user', params: {'uname': username});
+    final list = r as List;
+    return list.isEmpty
+        ? null
+        : Profile.fromRow(list.first as Map<String, dynamic>);
+  }
+
+  Future<void> addContact(Profile p) async {
+    try {
+      await _db.from('contacts').insert({'contact': p.id});
+    } on PostgrestException catch (e) {
+      if (e.code != '23505') rethrow;
+    }
+    await load();
   }
 
   Future<void> send(String peer, String text) async {
