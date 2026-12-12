@@ -3,10 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/glass.dart';
+import 'features/chat/chat_pages.dart';
 import 'core/theme.dart';
 
 /// Diisi dari main.dart saat sudah masuk.
 final accountSectionProvider = Provider<Widget>((ref) => const SizedBox.shrink());
+
+/// Diisi dari main.dart saat sudah masuk.
+final chatTabProvider = Provider<Widget>(
+  (ref) => const EmptyPage(icon: Icons.chat_bubble_outline, text: 'Belum ada chat'),
+);
 
 const _tabs = [
   (path: '/', label: 'Chat', icon: Icons.chat_bubble_outline, empty: 'Belum ada chat'),
@@ -18,6 +24,11 @@ const _tabs = [
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     routes: [
+      GoRoute(
+        path: '/chat/:id',
+        builder: (context, state) =>
+            ChatRoomPage(peerId: state.pathParameters['id']!),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => Shell(shell: shell),
         branches: [
@@ -26,9 +37,13 @@ final routerProvider = Provider<GoRouter>((ref) {
               routes: [
                 GoRoute(
                   path: tab.path,
-                  builder: (context, state) => tab.path == '/pengaturan'
-                      ? const SettingsPage()
-                      : EmptyPage(icon: tab.icon, text: tab.empty),
+                  builder: (context, state) => switch (tab.path) {
+                    '/pengaturan' => const SettingsPage(),
+                    '/' => Consumer(
+                        builder: (context, ref, _) => ref.watch(chatTabProvider),
+                      ),
+                    _ => EmptyPage(icon: tab.icon, text: tab.empty),
+                  },
                 ),
               ],
             ),
