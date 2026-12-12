@@ -1,0 +1,26 @@
+name: Web
+on: [push, workflow_dispatch]
+concurrency:
+  group: web
+  cancel-in-progress: true
+env:
+  DEFINES: >-
+    --dart-define=SUPABASE_URL=https://ydadqaqmmdhktbwwizug.supabase.co
+    --dart-define=SUPABASE_KEY=sb_publishable_AMvMPxTqr_jPLHWFBI1cNg_enrgUHZ_
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter create --platforms=web --org com.zappchat --project-name zapp .
+      - run: flutter pub get
+      - run: flutter build web --pwa-strategy=none $DEFINES
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zapp-web
+          path: build/web
+          retention-days: 2

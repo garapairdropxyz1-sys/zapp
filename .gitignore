@@ -4,3 +4,5 @@ build/
 *.keystore
 key.properties
 .env
+.last_zip
+.sql_done
